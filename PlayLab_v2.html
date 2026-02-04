@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+
+<meta charset="UTF-8">
+<title>PlayLab Create</title>
+
+<!-- Allekirjoitusfontti -->
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+
+<style>
+/* ------------------------------
+   YLEINEN TYYLI
+------------------------------ */
+
+body {
+  margin: 0;
+  background: #0a0f1a;
+  font-family: "Inter", sans-serif;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+button {
+  width: 100%;
+  padding: 10px 12px;
+  margin-top: 6px;
+  background: #1f2937;
+  color: #ffffff;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+button:hover {
+  background: #374151;
+}
+
+.tool-active {
+  box-shadow: 0 0 12px #ff8800;
+  border-color: #ff8800;
+}
+
+input {
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 15px;
+}
+
+/* ------------------------------
+   LAYOUT
+------------------------------ */
+
+.layout-row {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100vh;
+  padding: 20px;
+  box-sizing: border-box;
+  gap: 20px;
+}
+
+.left-panel {
+  width: 260px;
+  background: #111827;
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid #1f2937;
+  box-shadow: 0 0 12px #00000055;
+  height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
+.panel-block {
+  margin-bottom: 24px;
+}
+
+.panel-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: #ff8800;
+}
+
+/* ------------------------------
+   KENTTÄ
+------------------------------ */
+
+.court-container {
+  flex-grow: 1;
+  height: calc(100vh - 40px);
+  background: #0b1120;
+  border-radius: 12px;
+  box-shadow: 0 0 18px #00000088;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+}
+
+#rootSvg {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* ------------------------------
+   PELAAJAT
+------------------------------ */
+
+.player {
+  stroke: #ff8800;
+  stroke-width: 4;
+  fill: transparent;
+  transition: 0.15s ease;
+}
+
+.player:hover {
+  filter: drop-shadow(0 0 10px #ff8800);
+}
+
+.playerNumber {
+  fill: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.ball {
+  fill: #ff8800;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+/* ------------------------------
+   KAHVAT
+------------------------------ */
+
+.handle {
+  cursor: pointer;
+}
+
+/* ------------------------------
+   TOAST
+------------------------------ */
+
+#toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: #111827;
+  color: #ffffff;
+  padding: 14px 20px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid #ff8800;
+  box-shadow: 0 0 12px #00000088;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 999999;
+}
+
+/* ------------------------------
+   ESITYSTILA
+------------------------------ */
+
+.presentation-mode .left-panel {
+  display: none;
+}
+
+.presentation-mode .court-container {
+  width: 100%;
+  height: 100vh;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#introOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #0a0f1a;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #ff8800;
+  font-size: 48px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+  z-index: 9999;
+}
+
+#introPlayName {
+  margin-top: 20px;
+  font-size: 32px;
+  color: #ffffff;
+  opacity: 0.85;
+}
+
+/* ------------------------------
+   REPLAY-NAPPI
+------------------------------ */
+
+#replayButton {
+  position: absolute;
+  bottom: 40px;
+  left: 20px;
+  transform: none;
+  background: #ff8800;
+  color: #0a0f1a;
+  padding: 18px 36px;
+  font-size: 28px;
+  font-weight: 800;
+  border-radius: 12px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  z-index: 9999;
+}
+
+.presentation-mode #replayButton {
+  pointer-events: auto;
+}
+
+/* ------------------------------
+   POISTU ESITYSTILASTA
+------------------------------ */
+
+#exitPresentation {
+  position: absolute;
+  bottom: 110px;
+  left: 20px;
+  transform: none;
+  background: #ffffff;
+  color: #0a0f1a;
+  padding: 12px 26px;
+  font-size: 20px;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  z-index: 9999;
+}
+
+.presentation-mode #exitPresentation {
+  pointer-events: auto;
+}
+
+/* ------------------------------
+   ALLEKIRJOITUS (PlayLab – J.Liimatainen)
+------------------------------ */
+
+#authorStamp {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  padding: 8px 14px;
+  background: rgba(10, 15, 26, 0.75);
+  border: 1px solid #ff8800;
+  border-radius: 8px;
+  font-size: 22px;
+  font-family: "Pacifico", cursive;
+  color: #ff8800;
+  letter-spacing: 0.5px;
+  backdrop-filter: blur(4px);
+  z-index: 99999;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ------------------------------
+   PELIKIRJASTO LISTA
+------------------------------ */
+
+#playList div {
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+
+#playList div:hover {
+  background: #374151;
+}
+
+.play-delete {
+  color: #ff4444;
+  font-weight: bold;
+  margin-left: 10px;
+  cursor: pointer;
+}
+
+/* ------------------------------
+   INFO-PAINIKE JA OHJE-OVERLAY
+------------------------------ */
+
+#infoButton {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 20px;
+  background: #374151;
+  border: 1px solid #ff8800;
+  color: #ffffff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 15px;
+  transition: 0.15s ease;
+}
+
+#infoButton:hover {
+  background: #4b5563;
+}
+
+#infoOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.65);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 999999;
+}
+
+#infoContent {
+  background: #111827;
+  padding: 30px;
+  border-radius: 12px;
+  width: 420px;
+  border: 2px solid #ff8800;
+  box-shadow: 0 0 20px #000;
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+#infoContent h2 {
+  margin-top: 0;
+  color: #ff8800;
+  font-size: 22px;
+  margin-bottom: 15px;
+}
+
+#closeInfo {
+  margin-top: 20px;
+  width: 100%;
+  padding: 10px;
+  background: #ff8800;
+  color: #0a0f1a;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+#closeInfo:hover {
+  background: #ff9a2b;
+}
+</style>
+</head>
+<body>
+
+<div id="authorStamp">PlayLab – J.Liimatainen</div>
+<div id="toast"></div>
+
+<div id="introOverlay">
+  <div id="introTitle">PlayLab Create</div>
+  <div id="introPlayName"></div>
+</div>
+
+<div id="replayButton">Toista uudelleen</div>
+<div id="exitPresentation">Poistu esitystilasta</div>
+
+<div class="layout-row">
+
+  <!-- VASEN PANEELI -->
+  <div class="left-panel">
+
+    <button id="infoButton">ℹ️ Info</button>
+
+    <div id="infoOverlay">
+      <div id="infoContent">
+        <h2>PlayLab – Ohje</h2>
+
+        <p><strong>Pelaajan siirto:</strong><br>
+        Klikkaa ja vedä pelaajaa uuteen paikkaan. Pallo seuraa automaattisesti pallollista pelaajaa.</p>
+
+        <p><strong>Liike:</strong><br>
+        Valitse Kuljetus / Leikkaus / Juoksu → klikkaa pelaajaa → vedä suora viiva → vapauta → muokkaa kaareksi kahvoilla.</p>
+
+        <p><strong>Syöttö:</strong><br>
+        Valitaan Syöttö‑työkalu → klikataan vastaanottajaa → työkalu tunnistaa pallollisen pelaajan automaattisesti → syöttö piirtyy ja pallo siirtyy vastaanottajalle.</p>
+
+        <p><strong>Stepit:</strong><br>
+        Seuraava → luo uuden stepin kopiona edellisestä.<br>
+        Edellinen → palaa taaksepäin.<br>
+        Stepit muodostavat koko kuvion.</p>
+
+        <p><strong>Animaatio:</strong><br>
+        Play → toistaa stepit.<br>
+        Esitä koko kuvio → intro + animaatio esitystilassa.<br>
+        Toista uudelleen → esitystilan lopussa.</p>
+
+        <p><strong>Tallennus:</strong><br>
+        Anna nimi → Tallenna peli → löytyy Pelikirjastosta.</p>
+
+        <button id="closeInfo">Sulje</button>
+      </div>
+    </div>
+
+    <div class="panel-block">
+      <div class="panel-title">Stepit</div>
+      <button id="prevStep">← Edellinen</button>
+      <button id="nextStep">Seuraava →</button>
+      <div id="stepInfo">Step 1 / 1</div>
+      <button id="resetAll">Aloita uusi</button>
+    </div>
+
+    <div class="panel-block">
+      <div class="panel-title">Animaatio</div>
+      <button id="playAnim">Play</button>
+      <button id="presentPlay">Esitä koko kuvio</button>
+    </div>
+
+    <div class="panel-block">
+      <div class="panel-title">Työkalut</div>
+      <button id="passModeBtn" class="toolBtn" data-type="pass">Syöttö</button>
+      <button class="moveBtn toolBtn" data-type="dribble">Kuljetus</button>
+      <button class="moveBtn toolBtn" data-type="cut">Leikkaus</button>
+      <button class="moveBtn toolBtn" data-type="run">Juoksu</button>
+    </div>
+
+    <div class="panel-block">
+      <div class="panel-title">Pelin nimi</div>
+      <input id="playNameInput" placeholder="Anna pelille nimi">
+      <button id="savePlay">Tallenna peli</button>
+    </div>
+
+    <div class="panel-block">
+      <div class="panel-title">Pelikirjasto</div>
+      <div id="playList"></div>
+    </div>
+
+  </div>
+  <!-- KENTTÄ -->
+  <div class="court-container">
+    <svg id="rootSvg" viewBox="0 0 1100 940" preserveAspectRatio="xMidYMid meet">
+
+      <defs>
+        <marker id="arrowHead" markerWidth="10" markerHeight="10" refX="5" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#ff8800"/>
+        </marker>
+      </defs>
+
+      <!-- Tausta -->
+      <rect width="1100" height="940" fill="#0b1120"/>
+
+      <!-- Tummat alueet -->
+      <rect x="0" y="0" width="100" height="840" fill="#05070d"/>
+      <rect x="1000" y="0" width="100" height="840" fill="#05070d"/>
+      <rect x="0" y="840" width="1100" height="100" fill="#05070d"/>
+
+      <!-- Varsinainen kenttä -->
+      <g id="court" transform="translate(100,120)">
+
+        <g id="courtLines" stroke="#ffffff" stroke-width="3" fill="none">
+
+          <!-- Reunat -->
+          <line x1="0" y1="0" x2="0" y2="840"/>
+          <line x1="900" y1="0" x2="900" y2="840"/>
+          <line x1="0" y1="0" x2="900" y2="0"/>
+          <line x1="0" y1="840" x2="900" y2="840"/>
+
+          <!-- Maali -->
+          <circle cx="450" cy="94.5" r="22.5" stroke="#ff8800" stroke-width="4"/>
+          <rect x="390" y="75" width="120" height="6" fill="#ff8800"/>
+
+          <!-- Maalialue -->
+          <rect x="303" y="0" width="294" height="348" fill="#1f2937" fill-opacity="0.35"/>
+          <line x1="303" y1="348" x2="597" y2="348"/>
+          <path d="M 342 348 A 108 108 0 0 0 558 348"/>
+
+          <!-- Keskialue -->
+          <path d="M 375 94.5 A 75 75 0 0 0 525 94.5" fill="#1f2937" fill-opacity="0.35"/>
+
+          <!-- Kulmakaaret -->
+          <line x1="54" y1="0" x2="54" y2="179.4"/>
+          <line x1="846" y1="0" x2="846" y2="179.4"/>
+          <path d="M 54 179.4 A 405 405 0 0 0 846 179.4"/>
+
+        </g>
+
+        <!-- Liikeviivat -->
+        <g id="movementLayer"></g>
+
+        <!-- Syötöt -->
+        <g id="passesLayer"></g>
+
+        <!-- Pelaajat + pallo -->
+        <g id="playersLayer"></g>
+
+      </g>
+    </svg>
+  </div>
+
+</div> <!-- layout-row päättyy -->
+<script>
+/* ------------------------------
+   DATA
+------------------------------ */
+
+let initialPositions = {
+  1: { x: 450, y: 600 },
+  2: { x: 350, y: 650 },
+  3: { x: 550, y: 650 },
+  4: { x: 300, y: 750 },
+  5: { x: 600, y: 750 }
+};
+
+let ballPosition = { x: 480, y: 600 };
+
+let steps = [{
+  players: JSON.parse(JSON.stringify(initialPositions)),
+  passes: [],
+  movements: []
+}];
+
+let currentStep = 0;
+let selectedPlayer = null;
+let activeTool = "pass";
+
+let draggingPlayer = null;
+let dragOffset = { x: 0, y: 0 };
+
+let drawingMovement = false;
+let tempMovement = null;
+
+let draggingHandle = null;
+let animationRunning = false;
+
+/* ------------------------------
+   LAYERIT
+------------------------------ */
+
+const playersLayer = document.getElementById("playersLayer");
+const movementLayer = document.getElementById("movementLayer");
+const passesLayer = document.getElementById("passesLayer");
+const rootSvg = document.getElementById("rootSvg");
+const stepInfo = document.getElementById("stepInfo");
+
+/* ------------------------------
+   TOAST
+------------------------------ */
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.opacity = "1";
+  setTimeout(() => t.style.opacity = "0", 2000);
+}
+
+/* ------------------------------
+   STEP-APU
+------------------------------ */
+
+function updateStepInfo() {
+  stepInfo.textContent = `Step ${currentStep + 1} / ${steps.length}`;
+}
+
+function cloneCurrentStepAsNew() {
+  const last = steps[steps.length - 1];
+  const newStep = {
+    players: JSON.parse(JSON.stringify(last.players)),
+    passes: [],
+    movements: []
+  };
+  steps.push(newStep);
+}
+
+/* ------------------------------
+   PELAAJIEN JA PALLON PIIRTO
+------------------------------ */
+
+function createPlayers() {
+  playersLayer.innerHTML = "";
+  for (let id = 1; id <= 5; id++) {
+    const p = steps[currentStep].players[id];
+
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    circle.classList.add("player");
+    circle.setAttribute("cx", p.x);
+    circle.setAttribute("cy", p.y);
+    circle.setAttribute("r", 22);
+    circle.dataset.id = id;
+
+    const num = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    num.classList.add("playerNumber");
+    num.setAttribute("x", p.x);
+    num.setAttribute("y", p.y + 7);
+    num.setAttribute("text-anchor", "middle");
+    num.textContent = id;
+
+    playersLayer.appendChild(circle);
+    playersLayer.appendChild(num);
+  }
+}
+
+function createBall() {
+  const old = document.getElementById("ball");
+  if (old) old.remove();
+
+  const ball = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  ball.id = "ball";
+  ball.classList.add("ball");
+  ball.setAttribute("cx", ballPosition.x);
+  ball.setAttribute("cy", ballPosition.y);
+  ball.setAttribute("r", 10);
+
+  playersLayer.appendChild(ball);
+}
+/* ------------------------------
+   PELIKIRJASTON LATAUS
+------------------------------ */
+
+function loadPlayList() {
+  const list = document.getElementById("playList");
+  list.innerHTML = "";
+
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith("play_")) keys.push(key);
+  }
+  keys.sort();
+
+  keys.forEach(key => {
+    const name = key.replace("play_", "");
+
+    const row = document.createElement("div");
+
+    const title = document.createElement("span");
+    title.textContent = name;
+
+    const del = document.createElement("span");
+    del.textContent = "✕";
+    del.classList.add("play-delete");
+
+    del.onclick = (e) => {
+      e.stopPropagation();
+      deletePlay(name);
+    };
+
+    row.appendChild(title);
+    row.appendChild(del);
+
+    row.onclick = () => loadPlay(name);
+
+    list.appendChild(row);
+  });
+}
+
+/* ------------------------------
+   LIIKEVIIVAT (BEZIER)
+------------------------------ */
+
+function drawMovements() {
+  movementLayer.innerHTML = "";
+
+  steps[currentStep].movements.forEach((m, index) => {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+
+    const d = `
+      M ${m.start.x} ${m.start.y}
+      C ${m.c1.x} ${m.c1.y},
+        ${m.c2.x} ${m.c2.y},
+        ${m.end.x} ${m.end.y}
+    `;
+
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", m.type === "dribble" ? "#ff8800" : "#ffffff");
+    path.setAttribute("stroke-width", 3);
+    path.setAttribute("marker-end", "url(#arrowHead)");
+
+    movementLayer.appendChild(path);
+
+    drawHandles(m, index);
+  });
+}
+
+/* ------------------------------
+   KAHVAT (C1 + C2)
+------------------------------ */
+
+function drawHandles(m, index) {
+  if (animationRunning) return;
+
+  const handles = [
+    { key: "c1", color: "#00eaff" },
+    { key: "c2", color: "#00eaff" }
+  ];
+
+  handles.forEach(h => {
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("cx", m[h.key].x);
+    c.setAttribute("cy", m[h.key].y);
+    c.setAttribute("r", 8);
+    c.setAttribute("fill", h.color);
+    c.setAttribute("stroke", "#ffffff");
+    c.setAttribute("stroke-width", 2);
+    c.classList.add("handle");
+    c.dataset.movementIndex = index;
+    c.dataset.handleKey = h.key;
+
+    movementLayer.appendChild(c);
+  });
+}
+
+/* ------------------------------
+   SYÖTÖT (SUORA VIIVA)
+------------------------------ */
+
+function drawPasses() {
+  passesLayer.innerHTML = "";
+
+  steps[currentStep].passes.forEach(p => {
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", p.x1);
+    line.setAttribute("y1", p.y1);
+    line.setAttribute("x2", p.x2);
+    line.setAttribute("y2", p.y2);
+
+    line.setAttribute("stroke", "#ff8800");
+    line.setAttribute("stroke-width", 3);
+    line.setAttribute("stroke-dasharray", "6 6");
+    line.setAttribute("marker-end", "url(#arrowHead)");
+
+    passesLayer.appendChild(line);
+  });
+}
+
+/* ------------------------------
+   RENDER
+------------------------------ */
+
+function render() {
+  createPlayers();
+  createBall();
+  drawMovements();
+  drawPasses();
+  updateStepInfo();
+}
+/* ------------------------------
+   TYÖKALUT
+------------------------------ */
+
+document.querySelectorAll(".toolBtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".toolBtn").forEach(b => b.classList.remove("tool-active"));
+    btn.classList.add("tool-active");
+    activeTool = btn.dataset.type || "pass";
+  });
+});
+
+document.getElementById("passModeBtn").classList.add("tool-active");
+
+/* ------------------------------
+   STEP-NAVIGOINTI
+------------------------------ */
+
+document.getElementById("nextStep").addEventListener("click", () => {
+  if (currentStep === steps.length - 1) {
+    cloneCurrentStepAsNew();
+  }
+  currentStep++;
+  render();
+});
+
+document.getElementById("prevStep").addEventListener("click", () => {
+  if (currentStep > 0) {
+    currentStep--;
+    render();
+  }
+});
+
+document.getElementById("resetAll").addEventListener("click", () => {
+  steps = [{
+    players: JSON.parse(JSON.stringify(initialPositions)),
+    passes: [],
+    movements: []
+  }];
+  currentStep = 0;
+  ballPosition = { x: 480, y: 600 };
+  document.getElementById("playNameInput").value = "";
+  render();
+});
+
+/* ------------------------------
+   PELAAJAN VALINTA
+------------------------------ */
+
+playersLayer.addEventListener("click", e => {
+  if (draggingPlayer) return;
+  if (!e.target.classList.contains("player")) return;
+  if (activeTool === "pass") return;
+
+  selectedPlayer = parseInt(e.target.dataset.id);
+});
+
+/* ------------------------------
+   LIIKEVIIVAN VETO (SUORA ENSIN)
+------------------------------ */
+
+playersLayer.addEventListener("mousedown", e => {
+  if (!e.target.classList.contains("player")) return;
+  if (activeTool === "pass") return;
+
+  selectedPlayer = parseInt(e.target.dataset.id);
+  const p = steps[currentStep].players[selectedPlayer];
+
+  drawingMovement = true;
+
+  tempMovement = {
+    playerId: selectedPlayer,
+    type: activeTool,
+    start: { x: p.x, y: p.y },
+    end: { x: p.x, y: p.y },
+    c1: null,
+    c2: null
+  };
+});
+
+rootSvg.addEventListener("mousemove", e => {
+  if (!drawingMovement) return;
+
+  const pt = rootSvg.createSVGPoint();
+  pt.x = e.clientX;
+  pt.y = e.clientY;
+  const svgP = pt.matrixTransform(rootSvg.getScreenCTM().inverse());
+
+  tempMovement.end.x = svgP.x;
+  tempMovement.end.y = svgP.y;
+
+  drawTemporaryMovement(tempMovement);
+});
+
+function drawTemporaryMovement(m) {
+  movementLayer.innerHTML = "";
+
+  const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+  line.setAttribute("x1", m.start.x);
+  line.setAttribute("y1", m.start.y);
+  line.setAttribute("x2", m.end.x);
+  line.setAttribute("y2", m.end.y);
+  line.setAttribute("stroke", m.type === "dribble" ? "#ff8800" : "#ffffff");
+  line.setAttribute("stroke-width", 3);
+  line.setAttribute("marker-end", "url(#arrowHead)");
+
+  movementLayer.appendChild(line);
+}
+
+rootSvg.addEventListener("mouseup", () => {
+  if (!drawingMovement) return;
+
+  drawingMovement = false;
+
+  // Luo kahvat vasta nyt
+  tempMovement.c1 = {
+    x: (tempMovement.start.x + tempMovement.end.x) / 2,
+    y: tempMovement.start.y
+  };
+
+  tempMovement.c2 = {
+    x: (tempMovement.start.x + tempMovement.end.x) / 2,
+    y: tempMovement.end.y
+  };
+
+  steps[currentStep].movements.push(tempMovement);
+
+  applyMovement(tempMovement);
+
+  tempMovement = null;
+
+  render();
+});
+
+/* ------------------------------
+   KAHVOJEN DRAG
+------------------------------ */
+
+movementLayer.addEventListener("mousedown", e => {
+  if (e.target.classList.contains("handle")) {
+    draggingHandle = e.target;
+  }
+});
+
+rootSvg.addEventListener("mousemove", e => {
+  if (!draggingHandle) return;
+
+  const idx = draggingHandle.dataset.movementIndex;
+  const key = draggingHandle.dataset.handleKey;
+
+  const pt = rootSvg.createSVGPoint();
+  pt.x = e.clientX;
+  pt.y = e.clientY;
+  const svgP = pt.matrixTransform(rootSvg.getScreenCTM().inverse());
+
+  steps[currentStep].movements[idx][key].x = svgP.x;
+  steps[currentStep].movements[idx][key].y = svgP.y;
+
+  applyMovement(steps[currentStep].movements[idx]);
+
+  render();
+});
+
+rootSvg.addEventListener("mouseup", () => {
+  draggingHandle = null;
+});
+/* ------------------------------
+   SYÖTÖT (LOGIIKKA)
+------------------------------ */
+
+function getBallHandler() {
+  let closest = null;
+  let bestDist = Infinity;
+
+  for (let id = 1; id <= 5; id++) {
+    const p = steps[currentStep].players[id];
+    const dx = p.x - ballPosition.x;
+    const dy = p.y - ballPosition.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+
+    if (dist < bestDist) {
+      bestDist = dist;
+      closest = id;
+    }
+  }
+  return closest;
+}
+
+playersLayer.addEventListener("click", e => {
+  if (draggingPlayer) return;
+  if (activeTool !== "pass") return;
+  if (!e.target.classList.contains("player")) return;
+
+  const receiverId = parseInt(e.target.dataset.id);
+  const passerId = getBallHandler();
+
+  if (receiverId === passerId) {
+    showToast("Pelaaja ei voi syöttää itselleen");
+    return;
+  }
+
+  const from = steps[currentStep].players[passerId];
+  const to = steps[currentStep].players[receiverId];
+
+  steps[currentStep].passes.push({
+    fromId: passerId,
+    toId: receiverId,
+    x1: from.x,
+    y1: from.y,
+    x2: to.x,
+    y2: to.y
+  });
+
+  ballPosition.x = to.x + 20;
+  ballPosition.y = to.y;
+
+  render();
+});
+
+/* ------------------------------
+   APPLY MOVEMENT
+------------------------------ */
+
+function applyMovement(movement) {
+  const p = steps[currentStep].players[movement.playerId];
+
+  p.x = movement.end.x;
+  p.y = movement.end.y;
+
+  if (movement.type === "dribble") {
+    ballPosition.x = p.x + 20;
+    ballPosition.y = p.y;
+  }
+}
+
+/* ------------------------------
+   ANIMAATIO (BEZIER + SYÖTÖT)
+------------------------------ */
+
+function cubicBezier(p0, p1, p2, p3, t) {
+  return (
+    Math.pow(1 - t, 3) * p0 +
+    3 * Math.pow(1 - t, 2) * t * p1 +
+    3 * (1 - t) * Math.pow(t, 2) * p2 +
+    Math.pow(t, 3) * p3
+  );
+}
+
+function animateMovement(m, duration = 1000) {
+  return new Promise(resolve => {
+    const startTime = performance.now();
+
+    function step(t) {
+      const progress = Math.min((t - startTime) / duration, 1);
+
+      const x = cubicBezier(m.start.x, m.c1.x, m.c2.x, m.end.x, progress);
+      const y = cubicBezier(m.start.y, m.c1.y, m.c2.y, m.end.y, progress);
+
+      steps[currentStep].players[m.playerId].x = x;
+      steps[currentStep].players[m.playerId].y = y;
+
+      if (m.type === "dribble") {
+        ballPosition.x = x + 20;
+        ballPosition.y = y;
+      }
+
+      render();
+
+      if (progress < 1) requestAnimationFrame(step);
+      else resolve();
+    }
+
+    requestAnimationFrame(step);
+  });
+}
+
+function animatePass(p, duration = 600) {
+  return new Promise(resolve => {
+    const startTime = performance.now();
+
+    function step(t) {
+      const progress = Math.min((t - startTime) / duration, 1);
+
+      const x = p.x1 + (p.x2 - p.x1) * progress;
+      const y = p.y1 + (p.y2 - p.y1) * progress;
+
+      ballPosition.x = x;
+      ballPosition.y = y;
+
+      render();
+
+      if (progress < 1) requestAnimationFrame(step);
+      else resolve();
+    }
+
+    requestAnimationFrame(step);
+  });
+}
+
+async function animateStep(stepIndex) {
+  currentStep = stepIndex;
+  hideHandles();
+  render();
+
+  for (const m of steps[stepIndex].movements) {
+    await animateMovement(m);
+  }
+
+  for (const p of steps[stepIndex].passes) {
+    await animatePass(p);
+  }
+
+  showHandles();
+}
+
+/* ------------------------------
+   KAHVOJEN PIILOTUS / NÄYTTÖ
+------------------------------ */
+
+function hideHandles() {
+  animationRunning = true;
+  document.querySelectorAll(".handle").forEach(h => h.style.display = "none");
+}
+
+function showHandles() {
+  animationRunning = false;
+  document.querySelectorAll(".handle").forEach(h => h.style.display = "block");
+}
+/* ------------------------------
+   ESITYSTILA (INTRO)
+------------------------------ */
+
+function showIntro() {
+  const intro = document.getElementById("introOverlay");
+  const playName = document.getElementById("playNameInput").value.trim();
+
+  document.getElementById("introPlayName").textContent =
+    playName ? playName : "Nimetön kuvio";
+
+  intro.style.opacity = "1";
+
+  return new Promise(resolve => {
+    setTimeout(() => {
+      intro.style.opacity = "0";
+      setTimeout(resolve, 800);
+    }, 2000);
+  });
+}
+
+function enterPresentationMode() {
+  document.body.classList.add("presentation-mode");
+  hideHandles();
+}
+
+function exitPresentationMode() {
+  document.body.classList.remove("presentation-mode");
+  showHandles();
+}
+
+/* ------------------------------
+   REPLAY-NAPPI
+------------------------------ */
+
+function showReplayButton() {
+  const btn = document.getElementById("replayButton");
+  btn.style.opacity = "1";
+  btn.style.pointerEvents = "auto";
+}
+
+function hideReplayButton() {
+  const btn = document.getElementById("replayButton");
+  btn.style.opacity = "0";
+  btn.style.pointerEvents = "none";
+}
+
+document.getElementById("replayButton").onclick = async () => {
+  hideReplayButton();
+
+  for (let s = 0; s < steps.length; s++) {
+    await animateStep(s);
+  }
+
+  showReplayButton();
+};
+
+/* ------------------------------
+   ESITÄ KOKO KUVIO
+------------------------------ */
+
+document.getElementById("presentPlay").onclick = async () => {
+  hideReplayButton();
+
+  await showIntro();
+  enterPresentationMode();
+
+  const exitBtn = document.getElementById("exitPresentation");
+  exitBtn.style.opacity = "1";
+  exitBtn.style.pointerEvents = "auto";
+
+  for (let s = 0; s < steps.length; s++) {
+    await animateStep(s);
+  }
+
+  showReplayButton();
+};
+
+/* ------------------------------
+   POISTU ESITYSTILASTA
+------------------------------ */
+
+document.getElementById("exitPresentation").onclick = () => {
+  exitPresentationMode();
+
+  const exitBtn = document.getElementById("exitPresentation");
+  exitBtn.style.opacity = "0";
+  exitBtn.style.pointerEvents = "none";
+
+  hideReplayButton();
+  render();
+};
+
+/* ------------------------------
+   PELAAJIEN DRAG & DROP
+------------------------------ */
+
+playersLayer.addEventListener("mousedown", e => {
+  if (!e.target.classList.contains("player")) return;
+  if (drawingMovement) return;
+
+  const id = parseInt(e.target.dataset.id);
+  draggingPlayer = id;
+
+  const p = steps[currentStep].players[id];
+
+  const pt = rootSvg.createSVGPoint();
+  pt.x = e.clientX;
+  pt.y = e.clientY;
+  const svgP = pt.matrixTransform(rootSvg.getScreenCTM().inverse());
+
+  dragOffset.x = svgP.x - p.x;
+  dragOffset.y = svgP.y - p.y;
+
+  e.stopPropagation();
+});
+
+rootSvg.addEventListener("mousemove", e => {
+  if (!draggingPlayer) return;
+  if (drawingMovement) return;
+
+  const pt = rootSvg.createSVGPoint();
+  pt.x = e.clientX;
+  pt.y = e.clientY;
+  const svgP = pt.matrixTransform(rootSvg.getScreenCTM().inverse());
+
+  const p = steps[currentStep].players[draggingPlayer];
+
+  p.x = svgP.x - dragOffset.x;
+  p.y = svgP.y - dragOffset.y;
+
+  const handler = getBallHandler();
+  if (handler === draggingPlayer) {
+    ballPosition.x = p.x + 20;
+    ballPosition.y = p.y;
+  }
+
+  render();
+});
+
+rootSvg.addEventListener("mouseup", () => {
+  draggingPlayer = null;
+});
+
+/* ------------------------------
+   PELIN TALLENNUS
+------------------------------ */
+
+function savePlay() {
+  const name = document.getElementById("playNameInput").value.trim();
+
+  if (!name) {
+    showToast("Anna pelille nimi ennen tallennusta");
+    return;
+  }
+
+  const data = {
+    steps,
+    ballPosition
+  };
+
+  localStorage.setItem("play_" + name, JSON.stringify(data));
+  showToast("Peli tallennettu: " + name);
+
+  loadPlayList();
+}
+
+document.getElementById("savePlay").onclick = savePlay;
+
+/* ------------------------------
+   PELIN LATAUS
+------------------------------ */
+
+function loadPlay(name) {
+  const data = localStorage.getItem("play_" + name);
+  if (!data) return;
+
+  const parsed = JSON.parse(data);
+
+  steps = parsed.steps;
+  ballPosition = parsed.ballPosition;
+  currentStep = 0;
+
+  document.getElementById("playNameInput").value = name;
+
+  render();
+  showToast("Peli ladattu: " + name);
+}
+
+/* ------------------------------
+   PELIN POISTO
+------------------------------ */
+
+function deletePlay(name) {
+  localStorage.removeItem("play_" + name);
+  loadPlayList();
+  showToast("Peli poistettu: " + name);
+}
+
+/* ------------------------------
+   INFO-IKKUNA
+------------------------------ */
+
+document.getElementById("infoButton").onclick = () => {
+  document.getElementById("infoOverlay").style.display = "flex";
+};
+
+document.getElementById("closeInfo").onclick = () => {
+  document.getElementById("infoOverlay").style.display = "none";
+};
+
+/* ------------------------------
+   INIT
+------------------------------ */
+
+loadPlayList();
+render();
+
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+
+</body>
+</html>
